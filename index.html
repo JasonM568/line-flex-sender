@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1a2a">
+  <meta name="color-scheme" content="dark">
+  <title>LINE Flex 發送工具</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-elev: #121b2c;
+      --surface: #162235;
+      --surface-2: #1b2b3d;
+      --border: #2a3d52;
+      --border-soft: #233246;
+      --text: #e8eef6;
+      --muted: #94a4b8;
+      --accent: #f6a83a;
+      --accent-ink: #0e1a2a;
+      --line: #06c755;
+      --line-ink: #062413;
+      --danger: #ff6b81;
+      --danger-bg: rgba(255, 107, 129, 0.12);
+      --ok: #3dd68c;
+      --ok-bg: rgba(61, 214, 140, 0.12);
+      --info: #5ab0ff;
+      --info-bg: rgba(90, 176, 255, 0.12);
+      --warn: #f6a83a;
+      --warn-bg: rgba(246, 168, 58, 0.14);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --tap: 44px;
+      --font: "PingFang TC", "Noto Sans TC", "Hiragino Kaku Gothic ProN", system-ui, -apple-system, sans-serif;
+      --mono: "SFMono-Regular", "Noto Sans Mono CJK TC", ui-monospace, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(246, 168, 58, 0.08), transparent 50%),
+        radial-gradient(900px 400px at 100% 0%, rgba(6, 199, 85, 0.08), transparent 46%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.55;
+    }
+    a { color: var(--accent); }
+    button, input, textarea, select { font-family: inherit; }
+    input, textarea { font-size: 16px; } /* prevent iOS zoom */
+    .wrap {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 16px 16px 120px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .title-block h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+      letter-spacing: 0.01em;
+    }
+    .title-block p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .badge::before {
+      content: "";
+      width: 7px; height: 7px; border-radius: 50%;
+      background: currentColor;
+      opacity: 0.9;
+    }
+    .badge.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+    .badge.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+    .badge.danger { color: var(--danger); background: var(--danger-bg); border-color: transparent; }
+    .badge.info { color: var(--info); background: var(--info-bg); border-color: transparent; }
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .grow { flex: 1 1 220px; }
+    label.field {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(246, 168, 58, 0.18);
+    }
+    textarea {
+      min-height: 280px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      tab-size: 2;
+    }
+    .hint, .counter { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .counter.over { color: var(--danger); font-weight: 700; }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      min-height: var(--tap);
+      padding: 0 16px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--line); color: var(--line-ink); border-color: transparent; }
+    .btn-accent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .btn-ghost { background: transparent; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+    .btn-block { width: 100%; }
+    .templates { display: flex; flex-wrap: wrap; gap: 8px; }
+    .templates .btn { flex: 1 1 160px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 900px) {
+      .grid.editor { grid-template-columns: 1.1fr 0.9fr; align-items: start; }
+      textarea { min-height: 420px; }
+    }
+    .status {
+      display: none;
+      margin-top: 10px;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .status.show { display: block; }
+    .status.ok { background: var(--ok-bg); color: var(--ok); }
+    .status.danger { background: var(--danger-bg); color: var(--danger); }
+    .status.warn { background: var(--warn-bg); color: var(--warn); }
+    .status.info { background: var(--info-bg); color: var(--info); }
+    .errors { margin: 8px 0 0; padding-left: 18px; color: var(--danger); font-size: 13px; }
+    .errors:empty { display: none; }
+    .warnings { margin: 8px 0 0; padding-left: 18px; color: var(--warn); font-size: 13px; }
+    .warnings:empty { display: none; }
+    .preview-pane {
+      background: linear-gradient(180deg, #7ea4c8 0%, #8eb0d0 40%, #9bb8d4 100%);
+      border-radius: var(--radius);
+      padding: 16px 12px 20px;
+      min-height: 280px;
+      overflow: hidden;
+    }
+    .preview-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 2px 8px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .preview-scroll > .bubble-card { scroll-snap-align: start; flex: 0 0 auto; }
+    .bubble-card {
+      width: 300px;
+      max-width: calc(100vw - 72px);
+      background: #fff;
+      color: #111;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(16, 40, 70, 0.22);
+    }
+    .bubble-card.size-nano { width: 140px; }
+    .bubble-card.size-micro { width: 180px; }
+    .bubble-card.size-kilo { width: 240px; }
+    .bubble-card.size-mega { width: 300px; }
+    .bubble-card.size-giga { width: 340px; }
+    .fx-box { display: flex; }
+    .fx-box.vertical { flex-direction: column; }
+    .fx-box.horizontal, .fx-box.baseline { flex-direction: row; }
+    .fx-box.baseline { align-items: baseline; }
+    .fx-text { min-width: 0; word-break: break-word; }
+    .fx-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 12px;
+      min-height: 36px;
+      font-size: 14px;
+    }
+    .fx-btn.height-sm { min-height: 32px; font-size: 13px; }
+    .fx-btn.primary { background: #17c950; color: #fff; }
+    .fx-btn.secondary { background: #f5f5f5; color: #111; }
+    .fx-btn.link { background: transparent; color: #17c950; }
+    .fx-image { display: block; width: 100%; object-fit: cover; background: #ddd; }
+    .fx-sep { height: 1px; background: #e6e6e6; width: 100%; }
+    .preview-empty {
+      color: #245078;
+      text-align: center;
+      padding: 48px 12px;
+      font-weight: 600;
+    }
+    .send-bar {
+      position: sticky;
+      bottom: 0;
+      margin: 0 -16px -16px;
+      padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, transparent, var(--bg) 24%);
+    }
+    .footnote {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    details.help {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-soft);
+    }
+    details.help summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    details.help ol { margin: 8px 0 4px; padding-left: 20px; color: var(--muted); font-size: 13px; }
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 32px;
+      user-select: none;
+    }
+    .switch input { width: 18px; height: 18px; accent-color: var(--line); }
+    .hidden { display: none !important; }
+    code { font-family: var(--mono); font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>LINE Flex 發送工具</h1>
+        <p>用個人 LINE 帳號，透過 LIFF shareTargetPicker 把 Flex 圖卡送到好友或群組。</p>
+      </div>
+      <div class="badges" id="badgeRow"></div>
+    </header>
+
+    <section class="card">
+      <h2>1. LIFF 設定</h2>
+      <label class="field" for="liffId">LIFF ID</label>
+      <div class="row">
+        <div class="grow">
+          <input type="text" id="liffId" placeholder="例如 1234567890-abcdefgh" autocomplete="off" spellcheck="false">
+        </div>
+        <button type="button" class="btn" id="btnSaveLiff">儲存並初始化</button>
+        <button type="button" class="btn btn-ghost" id="btnReinit">重新初始化 LIFF</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn btn-accent hidden" id="btnLogin">登入 LINE</button>
+        <button type="button" class="btn btn-ghost" id="btnCopyLiffUrl">複製 LIFF 連結</button>
+      </div>
+      <p class="hint">優先順序：網址參數 <code>?liffId=</code> → 此欄位／瀏覽器儲存 → 程式裡的 <code>DEFAULT_LIFF_ID</code>。請用 LINE App 開啟 <code>https://liff.line.me/你的LIFF_ID</code>。</p>
+      <div class="status" id="liffStatus"></div>
+      <div class="status" id="pickerWarn"></div>
+      <details class="help" style="margin-top:12px">
+        <summary>第一次使用？三步驟</summary>
+        <ol>
+          <li>在 LINE Developers Console 建立 LINE Login 頻道，新增 Full size 的 LIFF App，並開啟 Share target picker。</li>
+          <li>把這個 <code>index.html</code> 放到 GitHub Pages（或其他 HTTPS 網站），把網址填進 LIFF 的 Endpoint URL。</li>
+          <li>在 LINE 內開啟 <code>https://liff.line.me/&lt;LIFF_ID&gt;</code>，貼上 JSON 或選範本，再選擇群組／好友發送。</li>
+        </ol>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>2. 內建範本</h2>
+      <div class="templates">
+        <button type="button" class="btn" id="tplCarousel" title="三張橫滑卡片，不含圖片，可直接發送">橫向多卡 Carousel（影片同款）</button>
+        <button type="button" class="btn" id="tplDark" title="單張深色資訊卡">深色資訊卡（截圖同款）</button>
+        <button type="button" class="btn" id="tplHero" title="示範如何加入 HTTPS Hero 圖片">加入 Hero 圖片範例</button>
+      </div>
+      <p class="hint">Carousel 範本刻意不含圖片，可直接在 LINE 發送。若要加封面圖，請用「加入 Hero 圖片範例」，圖片網址必須是公開可讀的 HTTPS JPEG／PNG。</p>
+    </section>
+
+    <section class="card">
+      <h2>3. 訊息內容與預覽</h2>
+      <div class="grid editor">
+        <div>
+          <label class="field" for="altText">altText（通知欄與聊天列表顯示）</label>
+          <input type="text" id="altText" maxlength="400" placeholder="請輸入摘要文字">
+          <div class="counter" id="altCounter">0 / 400</div>
+
+          <label class="field" for="jsonInput" style="margin-top:12px">Flex JSON</label>
+          <textarea id="jsonInput" placeholder='可直接貼三種格式：
+1. bubble / carousel 內容物件
+2. 單則 {"type":"flex","altText":"...","contents":{...}}
+3. 最多 5 則訊息的陣列'></textarea>
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="btn" id="btnFormat">格式化 JSON</button>
+            <button type="button" class="btn" id="btnCopyJson">複製發送用 JSON</button>
+            <button type="button" class="btn btn-danger" id="btnClear">清除草稿</button>
+          </div>
+          <ul class="errors" id="errorList"></ul>
+          <ul class="warnings" id="warnList"></ul>
+          <div class="status" id="validStatus"></div>
+        </div>
+        <div>
+          <label class="field">視覺預覽</label>
+          <div class="preview-pane" id="previewPane">
+            <div class="preview-empty">貼上或選擇範本後，這裡會顯示圖卡預覽。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="send-bar">
+        <label class="switch">
+          <input type="checkbox" id="isMultiple" checked>
+          允許一次選多個好友／群組
+        </label>
+        <button type="button" class="btn btn-primary btn-block" id="btnSend" style="margin-top:8px" disabled>選擇群組 / 好友並發送</button>
+        <div class="status" id="sendStatus"></div>
+        <p class="footnote">訊息會以你本人的 LINE 帳號送出，不是官方帳號機器人。Share target picker 無法選取 OpenChat。</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+  /**
+   * LINE Flex 發送工具
+   * 若要部署到 GitHub Pages 後就不用再輸入 LIFF ID，把你的 ID 填在下面。
+   * 例如：const DEFAULT_LIFF_ID = '1234567890-AbCdEfGh';
+   */
+  const DEFAULT_LIFF_ID = "";
+
+  const LS_LIFF = "line_flex_sender_liff_id";
+  const LS_ALT = "line_flex_sender_alt_text";
+  const LS_JSON = "line_flex_sender_json";
+  const ALT_TEXT_MAX = 400;
+  const MAX_MESSAGES = 5;
+  const MAX_CAROUSEL_BUBBLES = 12;
+  const MAX_BUBBLE_BYTES = 30 * 1024;
+  const MAX_CAROUSEL_BYTES = 50 * 1024;
+  const DOCS_LIFF = "https://developers.line.biz/en/reference/liff/#share-target-picker";
+  const DOCS_FLEX = "https://developers.line.biz/en/docs/messaging-api/using-flex-messages/";
+  const HERO_IMAGE_URL = "https://scdn.line-apps.com/n/channel_devcenter/img/fx/01_1_cafe.png";
+
+  const $ = (id) => document.getElementById(id);
+
+  function badgePills(items) {
+    return {
+      type: "box",
+      layout: "horizontal",
+      flex: 0,
+      spacing: "sm",
+      contents: items.map((item) => ({
+        type: "box",
+        layout: "vertical",
+        flex: 0,
+        backgroundColor: item.bg,
+        cornerRadius: "12px",
+        paddingAll: "4px",
+        paddingStart: "8px",
+        paddingEnd: "8px",
+        contents: [
+          { type: "text", text: item.text, size: "xxs", color: item.color, weight: "bold", wrap: false }
+        ]
+      }))
+    };
+  }
+
+  function carouselHeader(index, pills) {
+    return {
+      type: "box",
+      layout: "horizontal",
+      backgroundColor: "#1a1d24",
+      paddingAll: "12px",
+      paddingStart: "16px",
+      paddingEnd: "16px",
+      alignItems: "center",
+      contents: [
+        { type: "text", text: "#" + index, color: "#f6c344", weight: "bold", size: "sm", flex: 0 },
+        { type: "filler" },
+        badgePills(pills)
+      ]
+    };
+  }
+
+  function carouselBody(title, summary) {
+    return {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#ffffff",
+      paddingAll: "16px",
+      spacing: "md",
+      contents: [
+        { type: "text", text: title, weight: "bold", size: "lg", color: "#111111", wrap: true },
+        { type: "text", text: summary, size: "sm", color: "#333333", wrap: true }
+      ]
+    };
+  }
+
+  function carouselFooter(buttons) {
+    return {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#ffffff",
+      paddingAll: "12px",
+      paddingTop: "4px",
+      spacing: "sm",
+      contents: buttons.map((btn, i) => ({
+        type: "button",
+        style: i === 0 ? "primary" : "secondary",
+        color: i === 0 ? "#2c333d" : undefined,
+        height: "sm",
+        action: { type: "uri", label: btn.label, uri: btn.uri }
+      }))
+    };
+  }
+
+  function makeCarouselBubble(index, pills, title, summary, buttons) {
+    return {
+      type: "bubble",
+      size: "mega",
+      header: carouselHeader(index, pills),
+      body: carouselBody(title, summary),
+      footer: carouselFooter(buttons),
+      styles: {
+        header: { separator: false },
+        footer: { separator: false }
+      }
+    };
+  }
+
+  function stepBox(num, title, desc) {
+    return {
+      type: "box",
+      layout: "horizontal",
+      backgroundColor: "#1b2b3d",
+      cornerRadius: "12px",
+      paddingAll: "12px",
+      spacing: "md",
+      alignItems: "center",
+      contents: [
+        {
+          type: "box",
+          layout: "vertical",
+          flex: 0,
+          width: "32px",
+          height: "32px",
+          backgroundColor: "#f6a83a",
+          cornerRadius: "16px",
+          justifyContent: "center",
+          alignItems: "center",
+          contents: [
+            { type: "text", text: String(num), color: "#0e1a2a", weight: "bold", size: "sm", align: "center" }
+          ]
+        },
+        {
+          type: "box",
+          layout: "vertical",
+          spacing: "xs",
+          contents: [
+            { type: "text", text: title, color: "#ffffff", weight: "bold", size: "sm", wrap: true },
+            { type: "text", text: desc, color: "#94a4b8", size: "xs", wrap: true }
+          ]
+        }
+      ]
+    };
+  }
+
+  const TEMPLATES = {
+    carousel: {
+      altText: "3 張 Flex 圖卡：用個人 LINE 發送圖卡、啟用 Share target picker、JSON 貼上說明",
+      json: {
+        type: "carousel",
+        contents: [
+          makeCarouselBubble(
+            1,
+            [
+              { text: "📰 公告", bg: "#3d2a2a", color: "#f0d0d0" },
+              { text: "🛠️ 專案", bg: "#3d3420", color: "#f0e0b0" }
+            ],
+            "用個人 LINE 傳送 Flex 圖卡到群組",
+            "這是一份可放在 GitHub Pages 的靜態工具。貼上 Flex JSON 後，透過 LIFF shareTargetPicker 選擇好友或群組，訊息會以你自己的帳號送出。\n🛠️ 可照做：先在 LINE App 內開啟這個頁面，預覽無誤再點發送。",
+            [
+              { label: "官方文件", uri: DOCS_LIFF },
+              { label: "Flex 說明", uri: DOCS_FLEX }
+            ]
+          ),
+          makeCarouselBubble(
+            2,
+            [{ text: "🛠️ 專案", bg: "#3d3420", color: "#f0e0b0" }],
+            "啟用 Share target picker",
+            "在 LINE Developers Console 的 LIFF 設定中開啟 Share target picker，並同意「資訊使用相關協議」。Endpoint URL 需設成這個頁面的 HTTPS 網址。請用 LINE App 開啟 liff.line.me 連結。",
+            [{ label: "LIFF 參考文件", uri: DOCS_LIFF }]
+          ),
+          makeCarouselBubble(
+            3,
+            [{ text: "📝 筆記", bg: "#1f3348", color: "#c8d8ea" }],
+            "三種 JSON 都能貼",
+            "可直接貼 bubble／carousel 內容、單則 flex 訊息，或最多 5 則訊息的陣列。工具會自動補上 type 與 altText。發送前請先看預覽確認版面。",
+            [{ label: "Flex 訊息說明", uri: DOCS_FLEX }]
+          )
+        ]
+      }
+    },
+    dark: {
+      altText: "Flex 圖卡發送步驟：設定 LIFF、放上頁面、貼 JSON 並發送",
+      json: {
+        type: "bubble",
+        size: "mega",
+        body: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#0e1a2a",
+          paddingAll: "20px",
+          spacing: "lg",
+          contents: [
+            { type: "text", text: "Flex 圖卡發送步驟", weight: "bold", size: "xl", color: "#f6a83a", wrap: true },
+            { type: "text", text: "用個人 LINE 帳號，把圖卡送到好友或群組。", size: "sm", color: "#94a4b8", wrap: true },
+            stepBox(1, "設定 LIFF", "建立 LINE Login 頻道與 Full size LIFF App，並開啟 Share target picker。"),
+            stepBox(2, "放上這個頁面", "把 index.html 佈署到 GitHub Pages，Endpoint URL 填該 HTTPS 網址。"),
+            stepBox(3, "貼上 JSON 並發送", "用 LINE 開啟 liff.line.me 連結，預覽無誤後選擇群組或好友。")
+          ]
+        },
+        footer: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#0e1a2a",
+          paddingAll: "20px",
+          paddingTop: "0px",
+          spacing: "sm",
+          contents: [
+            {
+              type: "button",
+              style: "primary",
+              color: "#f6a83a",
+              height: "md",
+              action: { type: "uri", label: "LIFF 官方文件", uri: DOCS_LIFF }
+            },
+            {
+              type: "button",
+              style: "primary",
+              color: "#1b2b3d",
+              height: "md",
+              action: { type: "uri", label: "Flex 訊息說明", uri: DOCS_FLEX }
+            }
+          ]
+        },
+        styles: {
+          body: { backgroundColor: "#0e1a2a" },
+          footer: { backgroundColor: "#0e1a2a", separator: false }
+        }
+      }
+    },
+    hero: {
+      altText: "Hero 圖片區塊範例：封面圖必須是公開可讀的 HTTPS JPEG 或 PNG",
+      json: {
+        type: "bubble",
+        size: "mega",
+        header: carouselHeader(1, [{ text: "🖼️ Hero", bg: "#3d3420", color: "#f0e0b0" }]),
+        hero: {
+          type: "image",
+          url: HERO_IMAGE_URL,
+          size: "full",
+          aspectRatio: "20:13",
+          aspectMode: "cover"
+        },
+        body: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#ffffff",
+          paddingAll: "16px",
+          spacing: "md",
+          contents: [
+            { type: "text", text: "如何在卡片加上 Hero 圖片", weight: "bold", size: "lg", color: "#111111", wrap: true },
+            { type: "text", text: "把下面這個 hero 區塊複製到 bubble 裡、放在 header 與 body 之間即可。圖片網址必須是公開可讀的 HTTPS JPEG 或 PNG，LINE 才能顯示。", size: "sm", color: "#333333", wrap: true },
+            { type: "text", text: "範例使用官方 Flex 示範圖，可直接發送。請不要使用會失效的 placeholder 網址。", size: "sm", color: "#555555", wrap: true }
+          ]
+        },
+        footer: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#ffffff",
+          paddingAll: "12px",
+          spacing: "sm",
+          contents: [
+            {
+              type: "button",
+              style: "primary",
+              color: "#2c333d",
+              height: "sm",
+              action: { type: "uri", label: "Flex 元素說明", uri: "https://developers.line.biz/en/docs/messaging-api/flex-message-elements/" }
+            }
+          ]
+        },
+        styles: {
+          header: { separator: false },
+          footer: { separator: false }
+        }
+      }
+    }
+  };
+
+  function stripFences(text) {
+    let s = String(text || "").replace(/^\uFEFF/, "").trim();
+    const fenced = s.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+    if (fenced) s = fenced[1].trim();
+    return s;
+  }
+
+  function isHttpsUrl(value) {
+    try {
+      const u = new URL(String(value));
+      return u.protocol === "https:";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function isAllowedActionUri(value) {
+    const s = String(value || "");
+    if (isHttpsUrl(s)) return true;
+    if (/^line:\/\//i.test(s) || /^tel:/i.test(s)) return true;
+    return false;
+  }
+
+  function byteSize(obj) {
+    return new TextEncoder().encode(JSON.stringify(obj)).length;
+  }
+
+  function pathLabel(path) {
+    return path || "訊息內容";
+  }
+
+  function walkFlex(node, path, errors) {
+    if (node == null) return;
+    if (Array.isArray(node)) {
+      node.forEach((item, i) => walkFlex(item, path + "[" + i + "]", errors));
+      return;
+    }
+    if (typeof node !== "object") return;
+
+    if (node.action && typeof node.action === "object") {
+      const t = node.action.type;
+      if (t && t !== "uri") {
+        errors.push(pathLabel(path) + " 的 action 類型是「" + t + "」，shareTargetPicker 只允許 URI 連結。");
+      }
+      if (t === "uri") {
+        if (!node.action.uri) {
+          errors.push(pathLabel(path) + " 的 URI 按鈕缺少 uri。");
+        } else if (!isAllowedActionUri(node.action.uri)) {
+          errors.push(pathLabel(path) + " 的按鈕連結必須是 https:// 開頭的網址。");
+        } else if (!isHttpsUrl(node.action.uri) && !/^https:/i.test(node.action.uri)) {
+          // line:// or tel: are allowed but noted elsewhere if needed
+        }
+        const label = String(node.action.label || "");
+        if (label && label.length > 40) {
+          errors.push(pathLabel(path) + " 的按鈕文字超過 40 字。");
+        }
+      }
+    }
+
+    if ((node.type === "image" || node.type === "icon") && node.url && !isHttpsUrl(node.url)) {
+      errors.push(pathLabel(path) + " 的圖片網址必須是 https:// 開頭。");
+    }
+    if (node.type === "video") {
+      if (node.url && !isHttpsUrl(node.url)) {
+        errors.push(pathLabel(path) + " 的影片網址必須是 https:// 開頭。");
+      }
+      if (node.previewUrl && !isHttpsUrl(node.previewUrl)) {
+        errors.push(pathLabel(path) + " 的影片預覽圖必須是 https:// 開頭。");
+      }
+    }
+
+    Object.keys(node).forEach((key) => {
+      const val = node[key];
+      if (val && typeof val === "object") walkFlex(val, path ? path + "." + key : key, errors);
+    });
+  }
+
+  function validateContents(contents, prefix, errors) {
+    if (!contents || typeof contents !== "object") {
+      errors.push(prefix + " 缺少 contents。");
+      return;
+    }
+    if (contents.type !== "bubble" && contents.type !== "carousel") {
+      errors.push(prefix + " 的 contents.type 必須是 bubble 或 carousel。");
+      return;
+    }
+    if (contents.type === "carousel") {
+      if (!Array.isArray(contents.contents)) {
+        errors.push(prefix + " 的 Carousel 缺少 contents 陣列。");
+        return;
+      }
+      if (contents.contents.length === 0) {
+        errors.push(prefix + " 的 Carousel 至少需要 1 張卡片。");
+      }
+      if (contents.contents.length > MAX_CAROUSEL_BUBBLES) {
+        errors.push(prefix + " 的 Carousel 有 " + contents.contents.length + " 張卡片，最多只能 12 張。");
+      }
+      const sizes = new Set(contents.contents.map((b) => (b && b.size) || "mega"));
+      if (sizes.size > 1) {
+        errors.push(prefix + " 的 Carousel 不可混用不同的 bubble size。");
+      }
+      contents.contents.forEach((bubble, i) => {
+        if (!bubble || bubble.type !== "bubble") {
+          errors.push(prefix + " 的第 " + (i + 1) + " 張必須是 bubble。");
+        }
+      });
+      const bytes = byteSize(contents);
+      if (bytes > MAX_CAROUSEL_BYTES) {
+        errors.push(prefix + " 的 Carousel JSON 約 " + bytes + " bytes，超過 50 KB 上限。");
+      }
+    } else {
+      const bytes = byteSize(contents);
+      if (bytes > MAX_BUBBLE_BYTES) {
+        errors.push(prefix + " 的 Bubble JSON 約 " + bytes + " bytes，超過 30 KB 上限。");
+      }
+    }
+    walkFlex(contents, prefix, errors);
+  }
+
+  function parseAndBuildMessages(rawText, altTextInput) {
+    const errors = [];
+    const warnings = [];
+    const trimmed = stripFences(rawText);
+    if (!trimmed) {
+      return { ok: false, errors: ["請貼上 Flex JSON。"], warnings, messages: [] };
+    }
+    let data;
+    try {
+      data = JSON.parse(trimmed);
+    } catch (err) {
+      return { ok: false, errors: ["JSON 格式錯誤：" + err.message], warnings, messages: [] };
+    }
+
+    let messages;
+    if (Array.isArray(data)) {
+      messages = data;
+    } else if (data && Array.isArray(data.messages)) {
+      messages = data.messages;
+      warnings.push("已自動改為使用外層的 messages 陣列。");
+    } else if (data && data.type === "flex" && data.contents) {
+      messages = [data];
+    } else if (data && (data.type === "bubble" || data.type === "carousel")) {
+      messages = [{ type: "flex", altText: altTextInput, contents: data }];
+    } else {
+      return {
+        ok: false,
+        errors: ["無法辨識 JSON 格式。請貼 bubble／carousel 內容、單則 flex 訊息，或最多 5 則訊息的陣列。"],
+        warnings,
+        messages: []
+      };
+    }
+
+    if (messages.length === 0) {
+      errors.push("訊息陣列是空的。");
+    }
+    if (messages.length > MAX_MESSAGES) {
+      errors.push("一次最多只能發送 " + MAX_MESSAGES + " 則訊息（LINE shareTargetPicker 限制）。");
+    }
+
+    const normalized = messages.map((msg) => {
+      if (msg && (msg.type === "bubble" || msg.type === "carousel")) {
+        return { type: "flex", altText: altTextInput, contents: msg };
+      }
+      if (msg && typeof msg === "object") return Object.assign({}, msg);
+      return msg;
+    });
+
+    const allowedTypes = { flex: 1, text: 1, image: 1, video: 1, audio: 1, location: 1, template: 1, sticker: 1 };
+    normalized.forEach((msg, i) => {
+      const prefix = "第 " + (i + 1) + " 則";
+      if (!msg || typeof msg !== "object" || !msg.type) {
+        errors.push(prefix + " 不是有效的 LINE 訊息物件。");
+        return;
+      }
+      if (!allowedTypes[msg.type]) {
+        errors.push(prefix + " 的 type「" + msg.type + "」無法透過 shareTargetPicker 發送。");
+      }
+      if (msg.type === "flex") {
+        const alt = String(msg.altText != null && String(msg.altText).trim() ? msg.altText : altTextInput || "").trim();
+        msg.altText = alt;
+        if (!alt) {
+          errors.push(prefix + " Flex 訊息缺少 altText（通知欄與聊天列表會顯示這段文字）。");
+        } else if (alt.length > ALT_TEXT_MAX) {
+          errors.push(prefix + " 的 altText 為 " + alt.length + " 字，不可超過 " + ALT_TEXT_MAX + " 字。");
+        }
+        validateContents(msg.contents, prefix, errors);
+      }
+      if (msg.type === "image") {
+        if (msg.originalContentUrl && !isHttpsUrl(msg.originalContentUrl)) {
+          errors.push(prefix + " 的圖片網址必須是 https:// 開頭。");
+        }
+      }
+      if (msg.type === "template") {
+        walkFlex(msg, prefix, errors);
+      }
+    });
+
+    return { ok: errors.length === 0 && normalized.length > 0, errors, warnings, messages: normalized };
+  }
+
+  const SPACING = { none: 0, xs: 2, sm: 4, md: 8, lg: 12, xl: 16, xxl: 20 };
+  const TEXT_SIZE = { xxs: 11, xs: 13, sm: 14, md: 16, lg: 19, xl: 22, xxl: 25, "3xl": 29, "4xl": 32, "5xl": 37 };
+  const BUBBLE_SIZE = { nano: "nano", micro: "micro", kilo: "kilo", mega: "mega", giga: "giga" };
+
+  function tokenToPx(value, map, fallback) {
+    if (value == null || value === "") return fallback;
+    if (typeof value === "number") return value + "px";
+    const s = String(value);
+    if (map && map[s] != null) return map[s] + "px";
+    if (/^\d+$/.test(s)) return s + "px";
+    return s;
+  }
+
+  function applyPadding(el, node) {
+    if (node.paddingAll) el.style.padding = tokenToPx(node.paddingAll, SPACING, node.paddingAll);
+    if (node.paddingTop) el.style.paddingTop = tokenToPx(node.paddingTop, SPACING, node.paddingTop);
+    if (node.paddingBottom) el.style.paddingBottom = tokenToPx(node.paddingBottom, SPACING, node.paddingBottom);
+    if (node.paddingStart) el.style.paddingLeft = tokenToPx(node.paddingStart, SPACING, node.paddingStart);
+    if (node.paddingEnd) el.style.paddingRight = tokenToPx(node.paddingEnd, SPACING, node.paddingEnd);
+    if (node.margin) el.style.margin = tokenToPx(node.margin, SPACING, node.margin);
+  }
+
+  function applyFlex(el, node) {
+    if (node.flex === 0) el.style.flex = "0 0 auto";
+    else if (typeof node.flex === "number") el.style.flex = node.flex + " 1 0";
+    if (node.width) el.style.width = tokenToPx(node.width, null, node.width);
+    if (node.height) el.style.height = tokenToPx(node.height, null, node.height);
+    if (node.backgroundColor) el.style.backgroundColor = node.backgroundColor;
+    if (node.cornerRadius) el.style.borderRadius = tokenToPx(node.cornerRadius, SPACING, node.cornerRadius);
+    if (node.align === "center") el.style.textAlign = "center";
+    if (node.align === "end") el.style.textAlign = "right";
+    if (node.align === "start") el.style.textAlign = "left";
+  }
+
+  function renderNode(node) {
+    if (!node || typeof node !== "object") return document.createTextNode("");
+    if (node.type === "box") {
+      const el = document.createElement("div");
+      el.className = "fx-box " + (node.layout || "vertical");
+      if (node.spacing) el.style.gap = tokenToPx(node.spacing, SPACING, "8px");
+      if (node.justifyContent === "center") el.style.justifyContent = "center";
+      if (node.justifyContent === "flex-end" || node.justifyContent === "end") el.style.justifyContent = "flex-end";
+      if (node.justifyContent === "space-between") el.style.justifyContent = "space-between";
+      if (node.alignItems === "center") el.style.alignItems = "center";
+      if (node.alignItems === "flex-end" || node.alignItems === "end") el.style.alignItems = "flex-end";
+      applyPadding(el, node);
+      applyFlex(el, node);
+      (node.contents || []).forEach((child) => el.appendChild(renderNode(child)));
+      return el;
+    }
+    if (node.type === "text") {
+      const el = document.createElement("div");
+      el.className = "fx-text";
+      el.textContent = node.text == null ? "" : String(node.text);
+      el.style.color = node.color || "inherit";
+      el.style.fontWeight = node.weight === "bold" ? "700" : "400";
+      el.style.fontSize = tokenToPx(node.size, TEXT_SIZE, "16px");
+      el.style.whiteSpace = node.wrap ? "pre-wrap" : "nowrap";
+      el.style.overflow = node.wrap ? "visible" : "hidden";
+      el.style.textOverflow = node.wrap ? "clip" : "ellipsis";
+      applyPadding(el, node);
+      applyFlex(el, node);
+      return el;
+    }
+    if (node.type === "button") {
+      const el = document.createElement("div");
+      const style = node.style || "link";
+      el.className = "fx-btn " + style + (node.height === "sm" ? " height-sm" : "");
+      el.textContent = (node.action && node.action.label) || "按鈕";
+      if (node.color) {
+        if (style === "primary" || style === "secondary") el.style.backgroundColor = node.color;
+        else el.style.color = node.color;
+        if (style === "primary" && String(node.color).toLowerCase() === "#f6a83a") {
+          el.style.color = "#0e1a2a";
+        }
+      }
+      applyPadding(el, node);
+      applyFlex(el, node);
+      return el;
+    }
+    if (node.type === "image" || node.type === "icon") {
+      const el = document.createElement("img");
+      el.className = "fx-image";
+      el.alt = "";
+      if (isHttpsUrl(node.url)) el.src = node.url;
+      if (node.aspectRatio && String(node.aspectRatio).includes(":")) {
+        const parts = String(node.aspectRatio).split(":");
+        el.style.aspectRatio = parts[0] + " / " + parts[1];
+      }
+      el.style.objectFit = node.aspectMode === "fit" ? "contain" : "cover";
+      if (node.size && node.size !== "full") {
+        /* keep width auto-ish; full is 100% via css */
+      }
+      applyFlex(el, node);
+      if (node.size === "full") el.style.width = "100%";
+      return el;
+    }
+    if (node.type === "separator") {
+      const el = document.createElement("div");
+      el.className = "fx-sep";
+      if (node.color) el.style.background = node.color;
+      applyFlex(el, node);
+      return el;
+    }
+    if (node.type === "filler" || node.type === "spacer") {
+      const el = document.createElement("div");
+      el.style.flex = node.type === "filler" ? "1 1 auto" : "0 0 auto";
+      if (node.size) el.style.height = tokenToPx(node.size, SPACING, "8px");
+      return el;
+    }
+    if (Array.isArray(node.contents)) {
+      const el = document.createElement("div");
+      node.contents.forEach((child) => el.appendChild(renderNode(child)));
+      return el;
+    }
+    return document.createElement("div");
+  }
+
+  function renderBubble(bubble) {
+    const card = document.createElement("article");
+    card.className = "bubble-card size-" + (BUBBLE_SIZE[bubble.size] || "mega");
+    ["header", "hero", "body", "footer"].forEach((block) => {
+      if (!bubble[block]) return;
+      const section = document.createElement("div");
+      section.className = "bubble-" + block;
+      if (bubble.styles && bubble.styles[block] && bubble.styles[block].backgroundColor) {
+        section.style.backgroundColor = bubble.styles[block].backgroundColor;
+      }
+      section.appendChild(renderNode(bubble[block]));
+      card.appendChild(section);
+    });
+    return card;
+  }
+
+  function renderPreview(contents) {
+    const pane = $("previewPane");
+    pane.replaceChildren();
+    if (!contents) {
+      const empty = document.createElement("div");
+      empty.className = "preview-empty";
+      empty.textContent = "貼上或選擇範本後，這裡會顯示圖卡預覽。";
+      pane.appendChild(empty);
+      return;
+    }
+    const scroller = document.createElement("div");
+    scroller.className = "preview-scroll";
+    if (contents.type === "carousel") {
+      (contents.contents || []).forEach((b) => {
+        if (b && b.type === "bubble") scroller.appendChild(renderBubble(b));
+      });
+    } else if (contents.type === "bubble") {
+      scroller.appendChild(renderBubble(contents));
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "preview-empty";
+      empty.textContent = "目前僅預覽 Flex 的 bubble／carousel。";
+      pane.appendChild(empty);
+      return;
+    }
+    pane.appendChild(scroller);
+  }
+
+  function showBox(el, type, text) {
+    if (!el) return;
+    if (!text) {
+      el.className = "status";
+      el.textContent = "";
+      return;
+    }
+    el.className = "status show " + type;
+    el.textContent = text;
+  }
+
+  function setList(el, items) {
+    el.replaceChildren();
+    (items || []).forEach((msg) => {
+      const li = document.createElement("li");
+      li.textContent = msg;
+      el.appendChild(li);
+    });
+  }
+
+  function currentAltText() {
+    return ($("altText").value || "").trim();
+  }
+
+  function currentResult() {
+    return parseAndBuildMessages($("jsonInput").value, currentAltText());
+  }
+
+  function firstFlexContents(messages) {
+    const flex = (messages || []).find((m) => m && m.type === "flex" && m.contents);
+    return flex ? flex.contents : null;
+  }
+
+  function refreshEditor(options) {
+    const silentSend = options && options.silentSend;
+    const alt = $("altText").value || "";
+    const count = alt.length;
+    const counter = $("altCounter");
+    counter.textContent = count + " / " + ALT_TEXT_MAX;
+    counter.className = "counter" + (count > ALT_TEXT_MAX ? " over" : "");
+
+    const result = currentResult();
+    setList($("errorList"), result.errors);
+    setList($("warnList"), result.warnings);
+    if (!$("jsonInput").value.trim()) {
+      showBox($("validStatus"), "", "");
+      renderPreview(null);
+    } else if (result.ok) {
+      showBox($("validStatus"), "ok", "JSON 檢查通過，共 " + result.messages.length + " 則訊息，可以發送。");
+      renderPreview(firstFlexContents(result.messages));
+    } else {
+      showBox($("validStatus"), "danger", "請先修正以上問題再發送。");
+      try {
+        const raw = JSON.parse(stripFences($("jsonInput").value));
+        const c = raw && (raw.contents || ((raw.type === "bubble" || raw.type === "carousel") ? raw : null));
+        renderPreview(c);
+      } catch (err) {
+        renderPreview(null);
+      }
+    }
+    updateSendEnabled(result);
+    if (!silentSend) showBox($("sendStatus"), "", "");
+    return result;
+  }
+
+  function liffReady() {
+    return typeof liff !== "undefined" && liff.id;
+  }
+
+  function pickerAvailable() {
+    try {
+      return typeof liff !== "undefined" && liff.isApiAvailable && liff.isApiAvailable("shareTargetPicker");
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function updateSendEnabled(result) {
+    const ok = result ? result.ok : false;
+    const ready = liffReady() && (typeof liff.isLoggedIn !== "function" || liff.isLoggedIn());
+    $("btnSend").disabled = !(ok && ready && pickerAvailable());
+  }
+
+  function renderBadges() {
+    const row = $("badgeRow");
+    row.replaceChildren();
+    const add = (text, cls) => {
+      const span = document.createElement("span");
+      span.className = "badge " + (cls || "");
+      span.textContent = text;
+      row.appendChild(span);
+    };
+    if (typeof liff === "undefined") {
+      add("未初始化", "danger");
+      add("LIFF SDK 未載入", "danger");
+      return;
+    }
+    if (!liff.id) {
+      add("未初始化", "warn");
+    } else {
+      add("已初始化", "ok");
+      try {
+        add(liff.isInClient() ? "LINE App 內" : "外部瀏覽器", liff.isInClient() ? "ok" : "info");
+      } catch (err) {
+        add("外部瀏覽器", "info");
+      }
+      try {
+        if (!liff.isLoggedIn()) add("未登入", "warn");
+        else add("已登入", "ok");
+      } catch (err) {
+        /* ignore */
+      }
+      add(pickerAvailable() ? "shareTargetPicker 可用" : "shareTargetPicker 不可用", pickerAvailable() ? "ok" : "danger");
+    }
+  }
+
+  function resolveLiffId() {
+    const params = new URLSearchParams(location.search);
+    const fromQuery = (params.get("liffId") || "").trim();
+    if (fromQuery) return fromQuery;
+    const fromInput = ($("liffId").value || "").trim();
+    if (fromInput) return fromInput;
+    const fromStore = (localStorage.getItem(LS_LIFF) || "").trim();
+    if (fromStore) return fromStore;
+    return (DEFAULT_LIFF_ID || "").trim();
+  }
+
+  function updatePickerWarning() {
+    if (typeof liff === "undefined" || !liff.id) {
+      showBox($("pickerWarn"), "", "");
+      return;
+    }
+    if (pickerAvailable()) {
+      showBox($("pickerWarn"), "ok", "此環境可以使用 shareTargetPicker。");
+      return;
+    }
+    const inClient = liff.isInClient && liff.isInClient();
+    const loggedIn = liff.isLoggedIn && liff.isLoggedIn();
+    let msg = "目前無法使用 shareTargetPicker。";
+    if (!inClient && !loggedIn) {
+      msg += "請改用 LINE App 開啟這個頁面，或先點「登入 LINE」。";
+    } else if (!inClient) {
+      msg += "若已登入仍無法使用，請到 LINE Developers Console 的 LIFF 設定開啟 Share target picker，並同意「資訊使用相關協議」。也可以改用 LINE App 開啟 https://liff.line.me/ 加上你的 LIFF ID。";
+    } else {
+      msg += "請到 LINE Developers Console 的 LIFF 設定開啟 Share target picker，並同意「資訊使用相關協議」。確認後再點「重新初始化 LIFF」。";
+    }
+    showBox($("pickerWarn"), "danger", msg);
+  }
+
+  async function initLiff({ interactive }) {
+    const id = resolveLiffId();
+    $("liffId").value = id;
+    renderBadges();
+    if (!id) {
+      showBox($("liffStatus"), interactive ? "warn" : "info", "尚未設定 LIFF ID。請先填入，或把 ID 寫進程式裡的 DEFAULT_LIFF_ID。");
+      $("btnLogin").classList.add("hidden");
+      updateSendEnabled(currentResult());
+      return;
+    }
+    if (typeof liff === "undefined") {
+      showBox($("liffStatus"), "danger", "LIFF SDK 載入失敗，請確認網路連線後重新整理。");
+      renderBadges();
+      return;
+    }
+    if (liff.id && liff.id !== id) {
+      showBox($("liffStatus"), "warn", "LIFF 已用其他 ID 初始化。若要改用新的 ID，請點「重新初始化 LIFF」。");
+      updatePickerWarning();
+      updateSendEnabled(currentResult());
+      renderBadges();
+      return;
+    }
+    try {
+      if (!liff.id) {
+        await liff.init({ liffId: id });
+      }
+      localStorage.setItem(LS_LIFF, id);
+      const inClient = liff.isInClient();
+      const loggedIn = liff.isLoggedIn();
+      $("btnLogin").classList.toggle("hidden", inClient || loggedIn);
+      showBox(
+        $("liffStatus"),
+        "ok",
+        "LIFF 已初始化（" + (inClient ? "LINE App 內" : "外部瀏覽器") + (loggedIn ? "，已登入" : "，未登入") + "）。"
+      );
+    } catch (err) {
+      const code = err && err.code ? "（" + err.code + "）" : "";
+      showBox($("liffStatus"), "danger", "LIFF 初始化失敗" + code + "：" + ((err && err.message) || err) + "。請確認 LIFF ID 與 Endpoint URL 是否正確。");
+      $("btnLogin").classList.add("hidden");
+    }
+    renderBadges();
+    updatePickerWarning();
+    updateSendEnabled(currentResult());
+  }
+
+  function loadTemplate(name) {
+    const tpl = TEMPLATES[name];
+    if (!tpl) return;
+    $("altText").value = tpl.altText;
+    $("jsonInput").value = JSON.stringify(tpl.json, null, 2);
+    persistDraft();
+    refreshEditor();
+  }
+
+  function persistDraft() {
+    try {
+      localStorage.setItem(LS_ALT, $("altText").value);
+      localStorage.setItem(LS_JSON, $("jsonInput").value);
+    } catch (err) {
+      /* private mode etc. */
+    }
+  }
+
+  let persistTimer = null;
+  function scheduleRefresh() {
+    persistDraft();
+    window.clearTimeout(persistTimer);
+    persistTimer = window.setTimeout(() => refreshEditor(), 180);
+  }
+
+  async function sendMessage() {
+    const result = refreshEditor({ silentSend: true });
+    if (!result.ok) {
+      showBox($("sendStatus"), "danger", "請先修正 JSON 或 altText 後再發送。");
+      return;
+    }
+    if (typeof liff === "undefined" || !liff.id) {
+      showBox($("sendStatus"), "danger", "請先初始化 LIFF。");
+      return;
+    }
+    if (!liff.isLoggedIn()) {
+      showBox($("sendStatus"), "warn", "尚未登入 LINE。若在外部瀏覽器，請先點「登入 LINE」。");
+      $("btnLogin").classList.remove("hidden");
+      return;
+    }
+    if (!pickerAvailable()) {
+      updatePickerWarning();
+      showBox($("sendStatus"), "danger", "此環境無法使用 shareTargetPicker，請先查看上方說明。");
+      return;
+    }
+    $("btnSend").disabled = true;
+    showBox($("sendStatus"), "info", "正在開啟選擇畫面…");
+    try {
+      const res = await liff.shareTargetPicker(result.messages, { isMultiple: $("isMultiple").checked });
+      if (res) {
+        showBox($("sendStatus"), "ok", "已送出。訊息會以你本人的 LINE 帳號出現在對方聊天室。");
+      } else {
+        showBox($("sendStatus"), "warn", "已取消發送（未選擇對象或關閉了選擇畫面）。");
+      }
+    } catch (err) {
+      const code = err && err.code ? String(err.code) : "";
+      let msg = "發送失敗";
+      if (code) msg += "（" + code + "）";
+      msg += "：" + ((err && err.message) || err);
+      if (code === "UNAUTHORIZED") msg += " 請先登入 LINE。";
+      if (code === "FORBIDDEN") msg += " 請確認已開啟 Share target picker，或改在 LINE App 內開啟。";
+      showBox($("sendStatus"), "danger", msg);
+    }
+    updateSendEnabled(currentResult());
+  }
+
+  function bindUi() {
+    $("btnSaveLiff").addEventListener("click", () => {
+      const id = ($("liffId").value || "").trim();
+      if (!id) {
+        showBox($("liffStatus"), "warn", "請先輸入 LIFF ID。");
+        return;
+      }
+      localStorage.setItem(LS_LIFF, id);
+      if (typeof liff !== "undefined" && liff.id && liff.id !== id) {
+        const url = new URL(location.href);
+        url.searchParams.set("liffId", id);
+        location.assign(url.toString());
+        return;
+      }
+      initLiff({ interactive: true });
+    });
+    $("btnReinit").addEventListener("click", () => {
+      const id = resolveLiffId();
+      if (id) localStorage.setItem(LS_LIFF, id);
+      const url = new URL(location.href);
+      if (id) url.searchParams.set("liffId", id);
+      location.assign(url.toString());
+    });
+    $("btnLogin").addEventListener("click", () => {
+      if (typeof liff === "undefined") return;
+      liff.login({ redirectUri: location.href });
+    });
+    $("btnCopyLiffUrl").addEventListener("click", async () => {
+      const id = resolveLiffId();
+      if (!id) {
+        showBox($("liffStatus"), "warn", "請先填入 LIFF ID，才能複製連結。");
+        return;
+      }
+      const link = "https://liff.line.me/" + id;
+      try {
+        await navigator.clipboard.writeText(link);
+        showBox($("liffStatus"), "ok", "已複製：" + link);
+      } catch (err) {
+        showBox($("liffStatus"), "info", "請手動複製：" + link);
+      }
+    });
+    $("tplCarousel").addEventListener("click", () => loadTemplate("carousel"));
+    $("tplDark").addEventListener("click", () => loadTemplate("dark"));
+    $("tplHero").addEventListener("click", () => loadTemplate("hero"));
+    $("altText").addEventListener("input", scheduleRefresh);
+    $("jsonInput").addEventListener("input", scheduleRefresh);
+    $("btnFormat").addEventListener("click", () => {
+      const raw = stripFences($("jsonInput").value);
+      if (!raw) return;
+      try {
+        $("jsonInput").value = JSON.stringify(JSON.parse(raw), null, 2);
+        persistDraft();
+        refreshEditor();
+        showBox($("validStatus"), "ok", "已格式化 JSON。");
+      } catch (err) {
+        showBox($("validStatus"), "danger", "無法格式化：" + err.message);
+      }
+    });
+    $("btnCopyJson").addEventListener("click", async () => {
+      const result = currentResult();
+      if (!result.ok) {
+        showBox($("validStatus"), "danger", "請先修正錯誤，才能複製發送用 JSON。");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(result.messages, null, 2));
+        showBox($("validStatus"), "ok", "已複製即將送出的訊息陣列。");
+      } catch (err) {
+        showBox($("validStatus"), "warn", "複製失敗，請改以手動選取文字。");
+      }
+    });
+    $("btnClear").addEventListener("click", () => {
+      $("altText").value = "";
+      $("jsonInput").value = "";
+      persistDraft();
+      refreshEditor();
+    });
+    $("btnSend").addEventListener("click", () => {
+      sendMessage();
+    });
+    $("liffId").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") $("btnSaveLiff").click();
+    });
+  }
+
+  function restoreDraft() {
+    const params = new URLSearchParams(location.search);
+    const template = (params.get("template") || "").trim().toLowerCase();
+    if (template && TEMPLATES[template]) {
+      loadTemplate(template);
+      return;
+    }
+    try {
+      const alt = localStorage.getItem(LS_ALT);
+      const json = localStorage.getItem(LS_JSON);
+      if (alt != null) $("altText").value = alt;
+      if (json != null) $("jsonInput").value = json;
+    } catch (err) {
+      /* ignore */
+    }
+    if (!$("altText").value && !$("jsonInput").value) {
+      loadTemplate("carousel");
+      return;
+    }
+    refreshEditor();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    bindUi();
+    const params = new URLSearchParams(location.search);
+    const qid = (params.get("liffId") || "").trim();
+    $("liffId").value = qid || localStorage.getItem(LS_LIFF) || DEFAULT_LIFF_ID || "";
+    restoreDraft();
+    initLiff({ interactive: false });
+  });
+
+  window.LineFlexSender = {
+    DEFAULT_LIFF_ID,
+    ALT_TEXT_MAX,
+    TEMPLATES,
+    parseAndBuildMessages,
+    stripFences
+  };
+
+  </script>
+</body>
+</html>

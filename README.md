@@ -12,7 +12,8 @@
   2. 單則 `{ "type": "flex", "altText": "...", "contents": { ... } }`
   3. 最多 5 則訊息的陣列
 - 內建兩個主要範本：橫向多卡 Carousel（對齊常見圖卡結構，不含容易失效的圖片）、深色資訊卡；另外提供「加入 Hero 圖片」示範
-- 草稿會存在瀏覽器 `localStorage`，重整頁面不會丟掉
+- 三種帶入 JSON 的方式，避免在 LINE 內建瀏覽器裡長按貼上超長文字：匯入 `.json` 檔、一鍵從剪貼簿貼上、網址參數（`?url=`／`?data=`／`#data=`）
+- 草稿會存在瀏覽器 `localStorage`，重整頁面不會丟掉；但只要網址帶了 `url` 或 `data`，就會優先用網址內容，不會被舊草稿蓋掉
 
 ## 1. 在 LINE Developers Console 建立 LINE Login 頻道
 
@@ -57,20 +58,20 @@ https://你的帳號.github.io/line-flex-sender/
 
 ### 讓 LIFF ID 不用每次輸入（可選）
 
-打開 `index.html`，在 `<script>` 最上方把 ID 寫進去：
+`index.html` 已預先寫入 LIFF ID：
 
 ```javascript
-const DEFAULT_LIFF_ID = "1234567890-abcdefgh";
+const DEFAULT_LIFF_ID = '2012409932-jZt4xH8Q';
 ```
 
-之後即使清空輸入框，工具也會用這個預設值。也可以在網址加參數：
+之後即使清空輸入框，工具也會用這個預設值。要更換時改這一行即可。也可以在網址加參數：
 
 ```text
-https://你的帳號.github.io/line-flex-sender/?liffId=1234567890-abcdefgh
-https://liff.line.me/1234567890-abcdefgh?template=dark
+https://你的帳號.github.io/line-flex-sender/?liffId=2012409932-jZt4xH8Q
+https://liff.line.me/2012409932-jZt4xH8Q?template=dark
 ```
 
-`template` 可為 `carousel`、`dark` 或 `hero`。LIFF ID 的優先順序是：網址參數 `?liffId=` → 輸入框／瀏覽器儲存 → `DEFAULT_LIFF_ID`。
+`template` 可為 `carousel`、`dark` 或 `hero`。LIFF ID 的優先順序是：網址參數 `?liffId=`（含轉址後的 `liff.state`）→ 輸入框／瀏覽器儲存 → `DEFAULT_LIFF_ID`。
 
 ## 4. 在 LINE 裡開啟並發送
 
@@ -82,10 +83,56 @@ https://liff.line.me/1234567890-abcdefgh?template=dark
 
    工具頁也有「複製 LIFF 連結」按鈕。
 2. 確認狀態徽章顯示「已初始化」「LINE App 內」，且「shareTargetPicker 可用」。
-3. 選一個內建範本，或貼上自己的 Flex JSON，看右邊（手機則在下方）預覽。
+3. 選一個內建範本，或用下面任一方式帶入自己的 Flex JSON，看右邊（手機則在下方）預覽。
 4. 點「選擇群組 / 好友並發送」，選對象後送出。
 
 若在外部瀏覽器開啟，需先點「登入 LINE」，登入後才可能使用 shareTargetPicker。建議還是在 LINE App 內開啟最穩定。
+
+## 5. 三種帶入 JSON 的方式（建議在 LINE 內這樣用）
+
+LINE 內建瀏覽器對長文字貼上不太友善，也常禁止網頁直接讀取剪貼簿。請優先用這三種方式。
+
+### 匯入 `.json` 檔
+
+在工具頁點「匯入 .json 檔」，選本機或雲端硬碟裡的 `.json`（也接受純文字檔）。檔案會以 UTF-8 讀入，若是單則 `{ "type": "flex", "altText": "...", "contents": { ... } }`，也會自動填入 altText。
+
+### 從剪貼簿貼上
+
+點「從剪貼簿貼上」。若 LINE 內建瀏覽器擋住自動讀取，畫面會提示你改點「清除草稿」後長按文字框貼上，或改用「匯入 .json 檔」。
+
+### 用網址自動帶入
+
+開啟頁面時，工具會同時讀取 `location.search`、`location.hash`，以及 LIFF 轉址後常見的 `?liff.state=...`（裡面若還有 `?url=`、`?data=` 或 `#data=` 都會解析）。只要出現 `url` 或 `data`，就會**優先於**瀏覽器裡的舊草稿和預設範本。
+
+也可用 `?alt=` 或 `#alt=` 預填 altText。`#data=`、`#url=`、`#alt=` 寫在 hash 裡，不會送到伺服器，較適合長 JSON。
+
+**從公開 HTTPS 網址載入（`?url=`／`#url=`，只允許 https://）：**
+
+```text
+https://liff.line.me/2012409932-jZt4xH8Q?url=https://example.com/flex.json
+https://你的帳號.github.io/line-flex-sender/?url=https://example.com/flex.json
+https://你的帳號.github.io/line-flex-sender/#url=https://example.com/flex.json&alt=摘要文字
+```
+
+該網址必須允許瀏覽器跨來源讀取（CORS）。GitHub 的 `raw.githubusercontent.com` 通常可以；若被擋，請改用「匯入 .json 檔」或下面的 `#data=`。
+
+**把 JSON 編成 Base64／Base64URL 後放進網址（`?data=`／`#data=`）：**
+
+支援標準 Base64，也支援 URL 安全的 Base64URL（`-`、`_`，可省略 `=` 補位），並以 UTF-8 解碼，中文與 emoji（例如 📝）都沒問題。長內容請優先用 `#data=`。
+
+```text
+https://你的帳號.github.io/line-flex-sender/#data=<BASE64URL>
+https://你的帳號.github.io/line-flex-sender/?data=<BASE64URL>&alt=摘要文字
+https://liff.line.me/2012409932-jZt4xH8Q?data=<BASE64URL>
+```
+
+在電腦上可用 Node 產生 Base64URL：
+
+```bash
+node -e "console.log(Buffer.from(require('fs').readFileSync('card.json')).toString('base64url'))"
+```
+
+經 `https://liff.line.me/<LIFF_ID>?url=...` 或 `?data=...` 開啟時，LINE 可能把查詢參數轉成 Endpoint 上的 `?liff.state=...`。本工具會自動解開，不需要改連結寫法。
 
 ## 注意事項
 
@@ -106,5 +153,8 @@ https://liff.line.me/1234567890-abcdefgh?template=dark
 | 外部瀏覽器無法發送 | 先點「登入 LINE」；或改在 LINE App 內開啟 |
 | 圖片在 LINE 裡不顯示 | 換成公開 HTTPS JPEG／PNG，不要用會過期或需登入的網址 |
 | JSON 檢查失敗 | 看頁面上的紅字說明；也可先按「格式化 JSON」檢查是否為合法 JSON |
+| 剪貼簿按鈕沒反應 | LINE 內建瀏覽器常會擋住；改用「匯入 .json 檔」，或先「清除草稿」再長按文字框貼上 |
+| `?url=` 載入失敗 | 確認是 `https://`，且該網站允許 CORS；否則改用 `#data=` 或匯入檔案 |
+| `data` 參數無法解碼 | 請用 UTF-8 的 Base64 或 Base64URL；長內容建議放在 `#data=`，不要只用標準 Base64 的 `+` 直接塞進查詢字串 |
 
 更完整的 API 說明見 [liff.shareTargetPicker()](https://developers.line.biz/en/reference/liff/#share-target-picker) 與 [Flex Message](https://developers.line.biz/en/docs/messaging-api/using-flex-messages/)。

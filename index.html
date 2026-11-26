@@ -318,7 +318,7 @@
         <button type="button" class="btn btn-accent hidden" id="btnLogin">登入 LINE</button>
         <button type="button" class="btn btn-ghost" id="btnCopyLiffUrl">複製 LIFF 連結</button>
       </div>
-      <p class="hint">優先順序：網址參數 <code>?liffId=</code> → 此欄位／瀏覽器儲存 → 程式裡的 <code>DEFAULT_LIFF_ID</code>。請用 LINE App 開啟 <code>https://liff.line.me/你的LIFF_ID</code>。</p>
+      <p class="hint">優先順序：網址參數 <code>?liffId=</code>（含 LIFF 轉址後的 <code>liff.state</code>）→ 此欄位／瀏覽器儲存 → 程式裡的 <code>DEFAULT_LIFF_ID</code>。請用 LINE App 開啟 <code>https://liff.line.me/你的LIFF_ID</code>。也可用 <code>?url=</code>、<code>?data=</code> 或 <code>#data=</code> 帶入 JSON。</p>
       <div class="status" id="liffStatus"></div>
       <div class="status" id="pickerWarn"></div>
       <details class="help" style="margin-top:12px">
@@ -350,15 +350,19 @@
           <div class="counter" id="altCounter">0 / 400</div>
 
           <label class="field" for="jsonInput" style="margin-top:12px">Flex JSON</label>
+          <input type="file" id="fileInput" accept=".json,application/json,text/plain" hidden>
           <textarea id="jsonInput" placeholder='可直接貼三種格式：
 1. bubble / carousel 內容物件
 2. 單則 {"type":"flex","altText":"...","contents":{...}}
 3. 最多 5 則訊息的陣列'></textarea>
           <div class="row" style="margin-top:8px">
+            <button type="button" class="btn" id="btnImportFile">匯入 .json 檔</button>
+            <button type="button" class="btn" id="btnPasteClipboard">從剪貼簿貼上</button>
             <button type="button" class="btn" id="btnFormat">格式化 JSON</button>
             <button type="button" class="btn" id="btnCopyJson">複製發送用 JSON</button>
             <button type="button" class="btn btn-danger" id="btnClear">清除草稿</button>
           </div>
+          <p class="hint">在 LINE 內建瀏覽器裡，長 JSON 不建議手動貼上。請改用「匯入 .json 檔」、下方的剪貼簿按鈕，或用網址的 <code>?url=</code>／<code>#data=</code> 帶入。</p>
           <ul class="errors" id="errorList"></ul>
           <ul class="warnings" id="warnList"></ul>
           <div class="status" id="validStatus"></div>
@@ -388,9 +392,9 @@
   /**
    * LINE Flex 發送工具
    * 若要部署到 GitHub Pages 後就不用再輸入 LIFF ID，把你的 ID 填在下面。
-   * 例如：const DEFAULT_LIFF_ID = '2012409932-jZt4xH8Q';
+   * 部署後就不用再輸入；若要更換，改這個值即可。
    */
-  const DEFAULT_LIFF_ID = "";
+  const DEFAULT_LIFF_ID = '2012409932-jZt4xH8Q';
 
   const LS_LIFF = "line_flex_sender_liff_id";
   const LS_ALT = "line_flex_sender_alt_text";
@@ -1141,7 +1145,7 @@
   }
 
   function resolveLiffId() {
-    const params = new URLSearchParams(location.search);
+    const params = collectParams();
     const fromQuery = (params.get("liffId") || "").trim();
     if (fromQuery) return fromQuery;
     const fromInput = ($("liffId").value || "").trim();
@@ -1284,6 +1288,251 @@
     updateSendEnabled(currentResult());
   }
 
+  function escapeRegExp(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function getParamRaw(queryString, key) {
+    const s = String(queryString || "").replace(/^[?#]/, "");
+    if (!s || !key) return null;
+    const re = new RegExp("(?:^|&)" + escapeRegExp(key) + "=([^&]*)");
+    const m = s.match(re);
+    if (!m) return null;
+    try {
+      return decodeURIComponent(m[1]);
+    } catch (err) {
+      return m[1];
+    }
+  }
+
+  function decodeLiffState(raw) {
+    if (raw == null || raw === "") return "";
+    let s = String(raw);
+    for (let i = 0; i < 3; i++) {
+      if (!/%[0-9A-Fa-f]{2}/.test(s)) break;
+      try {
+        const next = decodeURIComponent(s);
+        if (next === s) break;
+        s = next;
+      } catch (err) {
+        break;
+      }
+    }
+    return s;
+  }
+
+  function splitSearchAndHash(str) {
+    let s = String(str || "");
+    let hash = "";
+    const hashIdx = s.indexOf("#");
+    if (hashIdx >= 0) {
+      hash = s.slice(hashIdx + 1);
+      s = s.slice(0, hashIdx);
+    }
+    let search = "";
+    if (s.startsWith("?")) search = s.slice(1);
+    else if (s.includes("?")) search = s.slice(s.indexOf("?") + 1);
+    else if (s.includes("=") && !s.startsWith("/")) search = s;
+    return { search: search, hash: hash };
+  }
+
+  function applyQueryLayer(target, queryString) {
+    if (!queryString) return;
+    const params = new URLSearchParams(queryString);
+    params.forEach((value, key) => {
+      if (key === "liff.state" || key === "liff_state") return;
+      if (value != null && String(value) !== "") target[key] = value;
+    });
+    const data = getParamRaw(queryString, "data");
+    if (data) target.data = data;
+    const url = getParamRaw(queryString, "url");
+    if (url) target.url = url;
+  }
+
+  function collectParams(loc) {
+    const place = loc || (typeof location !== "undefined" ? location : { search: "", hash: "" });
+    const search = String(place.search || "");
+    const hash = String(place.hash || "");
+    const outer = new URLSearchParams(search);
+    const stateDecoded = decodeLiffState(outer.get("liff.state") || outer.get("liff_state") || "");
+    const stateParts = splitSearchAndHash(stateDecoded);
+    const merged = {};
+    applyQueryLayer(merged, stateParts.search);
+    applyQueryLayer(merged, stateParts.hash);
+    applyQueryLayer(merged, search.replace(/^\?/, ""));
+    applyQueryLayer(merged, hash.replace(/^#/, ""));
+    return {
+      get: function (key) {
+        const v = merged[key];
+        return v == null ? null : v;
+      },
+      has: function (key) {
+        return merged[key] != null && String(merged[key]) !== "";
+      },
+      raw: merged
+    };
+  }
+
+  function hasExternalPayload(params) {
+    const p = params || collectParams();
+    return p.has("data") || p.has("url");
+  }
+
+  function decodeBase64Payload(input) {
+    let s = String(input == null ? "" : input).trim();
+    if (!s) throw new Error("data 參數是空的");
+    try {
+      if (/%[0-9A-Fa-f]{2}/.test(s)) s = decodeURIComponent(s);
+    } catch (err) {
+      /* keep raw */
+    }
+    s = s.replace(/[\s\n\r]/g, "+").replace(/-/g, "+").replace(/_/g, "/");
+    const pad = s.length % 4;
+    if (pad) s += "=".repeat(4 - pad);
+    let binary;
+    try {
+      binary = atob(s);
+    } catch (err) {
+      throw new Error("不是有效的 Base64／Base64URL");
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+
+  function prettyIfJson(text) {
+    const raw = stripFences(text);
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch (err) {
+      return raw;
+    }
+  }
+
+  function extractAltFromParsed(data) {
+    if (data && !Array.isArray(data) && data.type === "flex" && data.altText != null && String(data.altText).trim()) {
+      return String(data.altText);
+    }
+    return "";
+  }
+
+  function applyImportedText(text, opts) {
+    opts = opts || {};
+    const pretty = prettyIfJson(text);
+    $("jsonInput").value = pretty;
+    if (opts.altOverride != null && String(opts.altOverride).trim() !== "") {
+      $("altText").value = String(opts.altOverride);
+    } else {
+      try {
+        const alt = extractAltFromParsed(JSON.parse(stripFences(pretty)));
+        if (alt) $("altText").value = alt;
+      } catch (err) {
+        /* not valid JSON yet */
+      }
+    }
+    persistDraft();
+    refreshEditor();
+    if (opts.statusMsg) showBox($("validStatus"), opts.statusType || "ok", opts.statusMsg);
+  }
+
+  async function readFileAsUtf8(file) {
+    if (file && typeof file.text === "function") return await file.text();
+    return await new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || "")); };
+      reader.onerror = function () { reject(reader.error || new Error("讀取失敗")); };
+      reader.readAsText(file, "UTF-8");
+    });
+  }
+
+  const CLIPBOARD_HINT = "LINE 內建瀏覽器若不允許自動讀取剪貼簿，請點「清除草稿」再長按文字框貼上，或改用「匯入 .json 檔」。";
+
+  async function importFromFile(file) {
+    if (!file) return;
+    const text = await readFileAsUtf8(file);
+    if (!String(text).trim()) {
+      showBox($("validStatus"), "warn", "檔案是空的，沒有匯入內容。");
+      return;
+    }
+    applyImportedText(text, { statusMsg: "已匯入檔案：" + file.name });
+  }
+
+  async function pasteFromClipboard() {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
+      showBox($("validStatus"), "warn", CLIPBOARD_HINT);
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!String(text).trim()) {
+        showBox($("validStatus"), "warn", "剪貼簿是空的。" + CLIPBOARD_HINT);
+        return;
+      }
+      applyImportedText(text, { statusMsg: "已從剪貼簿貼上 JSON。" });
+    } catch (err) {
+      showBox($("validStatus"), "warn", CLIPBOARD_HINT);
+    }
+  }
+
+  function isAllowedHttpsUrl(value) {
+    try {
+      const u = new URL(String(value || "").trim());
+      return u.protocol === "https:";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  async function loadExternalPayload(params) {
+    const p = params || collectParams();
+    const alt = p.get("alt");
+    const data = p.get("data");
+    const url = p.get("url");
+    if (data) {
+      try {
+        const text = decodeBase64Payload(data);
+        applyImportedText(text, {
+          altOverride: alt,
+          statusMsg: "已從網址參數載入 JSON。"
+        });
+      } catch (err) {
+        showBox($("validStatus"), "danger", "網址中的 data 參數無法解碼：" + ((err && err.message) || err) + "。請確認是 UTF-8 的 Base64 或 Base64URL。");
+      }
+      return true;
+    }
+    if (url) {
+      const trimmed = String(url).trim();
+      if (!isAllowedHttpsUrl(trimmed)) {
+        showBox($("validStatus"), "danger", "url 參數只允許 https:// 開頭的網址。");
+        return true;
+      }
+      showBox($("validStatus"), "info", "正在從網址載入 JSON…");
+      try {
+        const res = await fetch(trimmed, { credentials: "omit" });
+        if (!res.ok) {
+          showBox($("validStatus"), "danger", "從網址載入失敗：HTTP " + res.status + "。");
+          return true;
+        }
+        const text = await res.text();
+        if (!String(text).trim()) {
+          showBox($("validStatus"), "warn", "已從網址取得內容，但檔案是空的。");
+          return true;
+        }
+        applyImportedText(text, {
+          altOverride: alt,
+          statusMsg: "已從網址載入 JSON。"
+        });
+      } catch (err) {
+        showBox($("validStatus"), "danger", "從網址載入失敗：" + ((err && err.message) || err) + "。若是 CORS 限制，請把檔案放到允許跨來源讀取的 HTTPS 空間，或改用「匯入 .json 檔」、#data= 參數。");
+      }
+      return true;
+    }
+    if (alt && String(alt).trim() && $("altText")) {
+      /* alt alone does not override JSON draft */
+    }
+    return false;
+  }
+
   function bindUi() {
     $("btnSaveLiff").addEventListener("click", () => {
       const id = ($("liffId").value || "").trim();
@@ -1328,6 +1577,20 @@
     $("tplCarousel").addEventListener("click", () => loadTemplate("carousel"));
     $("tplDark").addEventListener("click", () => loadTemplate("dark"));
     $("tplHero").addEventListener("click", () => loadTemplate("hero"));
+    $("btnImportFile").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      try {
+        if (file) await importFromFile(file);
+      } catch (err) {
+        showBox($("validStatus"), "danger", "匯入檔案失敗：" + ((err && err.message) || err));
+      } finally {
+        ev.target.value = "";
+      }
+    });
+    $("btnPasteClipboard").addEventListener("click", () => {
+      pasteFromClipboard();
+    });
     $("altText").addEventListener("input", scheduleRefresh);
     $("jsonInput").addEventListener("input", scheduleRefresh);
     $("btnFormat").addEventListener("click", () => {
@@ -1369,11 +1632,15 @@
     });
   }
 
-  function restoreDraft() {
-    const params = new URLSearchParams(location.search);
-    const template = (params.get("template") || "").trim().toLowerCase();
+  function restoreDraft(params) {
+    const p = params || collectParams();
+    if (hasExternalPayload(p)) return;
+    const template = (p.get("template") || "").trim().toLowerCase();
     if (template && TEMPLATES[template]) {
       loadTemplate(template);
+      if (p.get("alt") && String(p.get("alt")).trim()) $("altText").value = String(p.get("alt"));
+      persistDraft();
+      refreshEditor();
       return;
     }
     try {
@@ -1384,6 +1651,7 @@
     } catch (err) {
       /* ignore */
     }
+    if (p.get("alt") && String(p.get("alt")).trim()) $("altText").value = String(p.get("alt"));
     if (!$("altText").value && !$("jsonInput").value) {
       loadTemplate("carousel");
       return;
@@ -1391,12 +1659,13 @@
     refreshEditor();
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     bindUi();
-    const params = new URLSearchParams(location.search);
+    const params = collectParams();
     const qid = (params.get("liffId") || "").trim();
     $("liffId").value = qid || localStorage.getItem(LS_LIFF) || DEFAULT_LIFF_ID || "";
-    restoreDraft();
+    const loaded = await loadExternalPayload(params);
+    if (!loaded) restoreDraft(params);
     initLiff({ interactive: false });
   });
 
@@ -1405,7 +1674,15 @@
     ALT_TEXT_MAX,
     TEMPLATES,
     parseAndBuildMessages,
-    stripFences
+    stripFences,
+    decodeBase64Payload,
+    decodeLiffState,
+    splitSearchAndHash,
+    collectParams,
+    hasExternalPayload,
+    extractAltFromParsed,
+    prettyIfJson,
+    getParamRaw
   };
 
   </script>

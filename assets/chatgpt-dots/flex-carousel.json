@@ -1,0 +1,213 @@
+{
+  "type": "flex",
+  "altText": "ChatGPT Plus 也能用 Dots 了｜6 張圖看懂",
+  "contents": {
+    "type": "carousel",
+    "contents": [
+      {
+        "type": "bubble",
+        "size": "mega",
+        "hero": {
+          "type": "image",
+          "url": "https://jasonm568.github.io/line-flex-sender/assets/chatgpt-dots/01-cover.png",
+          "size": "full",
+          "aspectRatio": "1:1",
+          "aspectMode": "cover"
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "paddingAll": "12px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#0f1b2d",
+              "height": "sm",
+              "action": {
+                "type": "uri",
+                "label": "看 OpenAI 官方公告",
+                "uri": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "footer": {
+            "separator": false
+          }
+        }
+      },
+      {
+        "type": "bubble",
+        "size": "mega",
+        "hero": {
+          "type": "image",
+          "url": "https://jasonm568.github.io/line-flex-sender/assets/chatgpt-dots/02-detail.png",
+          "size": "full",
+          "aspectRatio": "1:1",
+          "aspectMode": "cover"
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "paddingAll": "12px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#0f1b2d",
+              "height": "sm",
+              "action": {
+                "type": "uri",
+                "label": "看 OpenAI 官方公告",
+                "uri": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "footer": {
+            "separator": false
+          }
+        }
+      },
+      {
+        "type": "bubble",
+        "size": "mega",
+        "hero": {
+          "type": "image",
+          "url": "https://jasonm568.github.io/line-flex-sender/assets/chatgpt-dots/03-detail.png",
+          "size": "full",
+          "aspectRatio": "1:1",
+          "aspectMode": "cover"
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "paddingAll": "12px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#0f1b2d",
+              "height": "sm",
+              "action": {
+                "type": "uri",
+                "label": "看 OpenAI 官方公告",
+                "uri": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "footer": {
+            "separator": false
+          }
+        }
+      },
+      {
+        "type": "bubble",
+        "size": "mega",
+        "hero": {
+          "type": "image",
+          "url": "https://jasonm568.github.io/line-flex-sender/assets/chatgpt-dots/04-detail.png",
+          "size": "full",
+          "aspectRatio": "1:1",
+          "aspectMode": "cover"
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "paddingAll": "12px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#0f1b2d",
+              "height": "sm",
+              "action": {
+                "type": "uri",
+                "label": "看 OpenAI 官方公告",
+                "uri": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "footer": {
+            "separator": false
+          }
+        }
+      },
+      {
+        "type": "bubble",
+        "size": "mega",
+        "hero": {
+          "type": "image",
+          "url": "https://jasonm568.github.io/line-flex-sender/assets/chatgpt-dots/05-detail.png",
+          "size": "full",
+          "aspectRatio": "1:1",
+          "aspectMode": "cover"
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "paddingAll": "12px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#0f1b2d",
+              "height": "sm",
+              "action": {
+                "type": "uri",
+                "label": "看 OpenAI 官方公告",
+                "uri": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "footer": {
+            "separator": false
+          }
+        }
+      },
+      {
+        "type": "bubble",
+        "size": "mega",
+        "hero": {
+          "type": "image",
+          "url": "https://jasonm568.github.io/line-flex-sender/assets/chatgpt-dots/06-detail.png",
+          "size": "full",
+          "aspectRatio": "1:1",
+          "aspectMode": "cover"
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "paddingAll": "12px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#0f1b2d",
+              "height": "sm",
+              "action": {
+                "type": "uri",
+                "label": "看 OpenAI 官方公告",
+                "uri": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "footer": {
+            "separator": false
+          }
+        }
+      }
+    ]
+  }
+}
